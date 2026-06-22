@@ -1,0 +1,8 @@
+/.dart_tool/
+/.idea/
+/build/
+/android/.gradle/
+/ios/Pods/
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+/flutter_export_environment.sh
