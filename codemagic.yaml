@@ -28,12 +28,7 @@ workflows:
     scripts:
       - name: Get dependencies
         script: flutter packages pub get
-      - name: Install CocoaPods
-        script: |
-          cd ios
-          pod install --repo-update
-      - name: Build iOS without signing
-        script: |
-          flutter build ios --release --no-codesign
+      - name: Build iOS
+        script: flutter build ios --release --no-codesign
     artifacts:
       - build/ios/iphoneos/*.app
