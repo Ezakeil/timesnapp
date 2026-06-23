@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:anti_fraud_timestamp_camera/domain/entities/ntp_query_result.dart';
+import 'package:timesnap/domain/entities/ntp_query_result.dart';
 
 /// NTP client for fetching verified network time.
 class NtpClient {

@@ -1,4 +1,4 @@
-import 'package:anti_fraud_timestamp_camera/src/services/ntp_client.dart';
+import 'package:timesnap/src/services/ntp_client.dart';
 
 /// Tamper-proof time synchronization engine using NTP.
 ///

@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:anti_fraud_timestamp_camera/domain/entities/location_data.dart';
-import 'package:anti_fraud_timestamp_camera/domain/entities/overlay_settings.dart';
-import 'package:anti_fraud_timestamp_camera/src/core/true_time.dart';
-import 'package:anti_fraud_timestamp_camera/src/services/camera_service.dart';
-import 'package:anti_fraud_timestamp_camera/src/services/location_service.dart';
+import 'package:timesnap/domain/entities/location_data.dart';
+import 'package:timesnap/domain/entities/overlay_settings.dart';
+import 'package:timesnap/src/core/true_time.dart';
+import 'package:timesnap/src/services/camera_service.dart';
+import 'package:timesnap/src/services/location_service.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 

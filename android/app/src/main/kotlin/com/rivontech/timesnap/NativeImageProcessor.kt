@@ -1,4 +1,4 @@
-package com.example.anti_fraud_timestamp_camera
+package com.rivontech.timesnap
 
 import android.graphics.*
 import android.media.ExifInterface

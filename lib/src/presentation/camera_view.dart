@@ -10,14 +10,14 @@ import 'package:image/image.dart' as img;
 import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;
 
-import 'package:anti_fraud_timestamp_camera/src/core/app_state.dart';
-import 'package:anti_fraud_timestamp_camera/src/core/settings_service.dart';
-import 'package:anti_fraud_timestamp_camera/src/core/native_image_channel.dart';
-import 'package:anti_fraud_timestamp_camera/src/presentation/settings_panel.dart';
-import 'package:anti_fraud_timestamp_camera/src/presentation/overlay_painter.dart';
-import 'package:anti_fraud_timestamp_camera/src/utils/gallery_browser.dart';
-import 'package:anti_fraud_timestamp_camera/src/utils/gallery_saver.dart';
-import 'package:anti_fraud_timestamp_camera/src/presentation/gallery_page.dart';
+import 'package:timesnap/src/core/app_state.dart';
+import 'package:timesnap/src/core/settings_service.dart';
+import 'package:timesnap/src/core/native_image_channel.dart';
+import 'package:timesnap/src/presentation/settings_panel.dart';
+import 'package:timesnap/src/presentation/overlay_painter.dart';
+import 'package:timesnap/src/utils/gallery_browser.dart';
+import 'package:timesnap/src/utils/gallery_saver.dart';
+import 'package:timesnap/src/presentation/gallery_page.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // JPEG encode helper — runs in background isolate via compute().

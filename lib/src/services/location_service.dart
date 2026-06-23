@@ -1,4 +1,4 @@
-import 'package:anti_fraud_timestamp_camera/domain/entities/location_data.dart';
+import 'package:timesnap/domain/entities/location_data.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 

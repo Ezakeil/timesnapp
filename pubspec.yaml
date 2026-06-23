@@ -1,4 +1,4 @@
-name: anti_fraud_timestamp_camera
+name: timesnap
 description: A tamper-resistant timestamp camera app.
 publish_to: 'none'
 version: 0.1.0

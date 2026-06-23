@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="com.example.anti_fraud_timestamp_camera">
+    package="com.rivontech.timesnap">
 
     <!-- Core permissions -->
     <uses-permission android:name="android.permission.CAMERA" />
