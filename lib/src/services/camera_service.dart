@@ -115,6 +115,35 @@ class CameraService {
     return startCamera(next);
   }
 
+  /// All back-facing cameras (normal, wide, telephoto).
+  List<CameraDescription> get backCameras =>
+      _cameras.where((c) => c.lensDirection == CameraLensDirection.back).toList();
+
+  /// Start a specific camera by description (for wide-angle switching).
+  Future<bool> startSpecificCamera(CameraDescription camera) async {
+    try {
+      await _safeDisposeController();
+      _controller = CameraController(
+        camera,
+        ResolutionPreset.veryHigh,
+        enableAudio: true,
+        imageFormatGroup: Platform.isAndroid
+            ? ImageFormatGroup.yuv420
+            : ImageFormatGroup.bgra8888,
+      );
+      await _controller!.initialize();
+      _currentLens = camera.lensDirection;
+      _minZoom = await _controller!.getMinZoomLevel();
+      _maxZoom = await _controller!.getMaxZoomLevel();
+      _currentZoom = _minZoom.clamp(1.0, _maxZoom);
+      try { await _controller!.setFlashMode(_flashMode); } catch (_) {}
+      return true;
+    } catch (e) {
+      debugPrint('CameraService.startSpecificCamera error: $e');
+      return false;
+    }
+  }
+
   Future<void> _safeDisposeController() async {
     try {
       final old = _controller;

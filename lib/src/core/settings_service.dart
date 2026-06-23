@@ -3,46 +3,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SettingsService {
   static const _k24Hour     = '24hour';
   static const _kDdMm       = 'ddmm';
-  static const _kFontWhite  = 'font_white';
-  static const _kContrast   = 'contrast';
+  static const _kFontColor  = 'font_color';
+  static const _kStampScale = 'stamp_scale';
 
-  // ── 24-hour clock ─────────────────────────────────────────────────────────
-  Future<bool> get24Hour() async {
-    final p = await SharedPreferences.getInstance();
-    return p.getBool(_k24Hour) ?? true;
-  }
-  Future<void> set24Hour(bool v) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setBool(_k24Hour, v);
-  }
+  Future<bool> get24Hour() async =>
+      (await SharedPreferences.getInstance()).getBool(_k24Hour) ?? true;
+  Future<void> set24Hour(bool v) async =>
+      (await SharedPreferences.getInstance()).setBool(_k24Hour, v);
 
-  // ── DD/MM date format ──────────────────────────────────────────────────────
-  Future<bool> getDdMm() async {
-    final p = await SharedPreferences.getInstance();
-    return p.getBool(_kDdMm) ?? true;
-  }
-  Future<void> setDdMm(bool v) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setBool(_kDdMm, v);
-  }
+  Future<bool> getDdMm() async =>
+      (await SharedPreferences.getInstance()).getBool(_kDdMm) ?? true;
+  Future<void> setDdMm(bool v) async =>
+      (await SharedPreferences.getInstance()).setBool(_kDdMm, v);
 
-  // ── font colour ────────────────────────────────────────────────────────────
-  Future<bool> getFontWhite() async {
-    final p = await SharedPreferences.getInstance();
-    return p.getBool(_kFontWhite) ?? true;
-  }
-  Future<void> setFontWhite(bool v) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setBool(_kFontWhite, v);
-  }
+  Future<int> getFontColor() async =>
+      (await SharedPreferences.getInstance()).getInt(_kFontColor) ?? 0xFFFFFFFF;
+  Future<void> setFontColor(int v) async =>
+      (await SharedPreferences.getInstance()).setInt(_kFontColor, v);
 
-  // ── overlay contrast ───────────────────────────────────────────────────────
-  Future<double> getContrast() async {
-    final p = await SharedPreferences.getInstance();
-    return p.getDouble(_kContrast) ?? 0.45;
-  }
-  Future<void> setContrast(double v) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setDouble(_kContrast, v);
-  }
+  Future<double> getStampScale() async =>
+      (await SharedPreferences.getInstance()).getDouble(_kStampScale) ?? 1.0;
+  Future<void> setStampScale(double v) async =>
+      (await SharedPreferences.getInstance()).setDouble(_kStampScale, v);
 }

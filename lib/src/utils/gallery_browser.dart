@@ -173,6 +173,12 @@ Future<String?> getLatestGalleryImagePath() async {
   return file?.path;
 }
 
+/// Return the file path of the most recently modified media (image or video).
+Future<String?> getLatestGalleryMediaPath() async {
+  final files = await getAllGalleryMedia();
+  return files.isEmpty ? null : files.first.path;
+}
+
 // ---------------------------------------------------------------------------
 // Public API — videos
 // ---------------------------------------------------------------------------

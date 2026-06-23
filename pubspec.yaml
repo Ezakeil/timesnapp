@@ -1,7 +1,8 @@
 name: anti_fraud_timestamp_camera
-description: A tamper-resistant timestamp camera app (scaffold).
+description: A tamper-resistant timestamp camera app.
 publish_to: 'none'
 version: 0.1.0
+
 environment:
   sdk: '>=3.0.0 <4.0.0'
 
@@ -9,20 +10,43 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.2
+
+  # Camera
   camera: any
+
+  # Location & geocoding
   geolocator: any
   geocoding: any
+
+  # Network time
   ntp: any
+
+  # File & path utils
   path_provider: any
-  image: any
   path: any
-  video_player: any
+  image: any
+
+  # Permissions
   permission_handler: ^12.0.3
+
+  # Open files in system viewer
   open_file: ^4.0.0
-  image_cropper: any
+
+  # Share files
+  share_plus: ^10.0.0
+
+  # Crop tool in editor
+  image_cropper: ^12.2.1
+
+  # Settings persistence
   shared_preferences: ^2.1.1
+
+  # State management
   provider: ^6.0.0
-  timezone: ^0.9.0
+
+  # AdMob — upgraded to version compatible with Gradle 8.x / AGP 8.x
+  # Test banner ID: ca-app-pub-3940256099942544/6300978111
+  google_mobile_ads: ^9.0.0
 
 dev_dependencies:
   flutter_test:

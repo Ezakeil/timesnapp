@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:anti_fraud_timestamp_camera/domain/entities/location_data.dart';
 import 'package:anti_fraud_timestamp_camera/domain/entities/overlay_settings.dart';
 import 'package:anti_fraud_timestamp_camera/src/core/true_time.dart';
@@ -34,6 +35,7 @@ class AppState extends ChangeNotifier {
   OverlaySettings _overlaySettings = OverlaySettings();
   ConnectivityStatus _connectivity = ConnectivityStatus.unknown;
   bool _isInitialized = false;
+  Timer? _autoSyncTimer;
 
   // Getters
   bool get isInitialized => _isInitialized;
@@ -83,9 +85,35 @@ class AppState extends ChangeNotifier {
 
       _isInitialized = true;
       notifyListeners();
+
+      // Auto-sync: retry NTP every 15s when offline, every 60s when online
+      _autoSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) => _autoSync());
     } catch (e) {
       print('AppState initialization error: $e');
     }
+  }
+
+  Future<void> _autoSync() async {
+    try {
+      final wasBefore = _connectivity;
+      await _trueTime.init();
+      final nowStatus = _trueTime.isVerified
+          ? ConnectivityStatus.online
+          : ConnectivityStatus.offline;
+      bool changed = nowStatus != wasBefore;
+      if (changed) {
+        _connectivity = nowStatus;
+        _lastNtpSync = DateTime.now();
+      }
+      // Retry location if we don't have it yet
+      if (_currentLocation == null || _currentLocation?.address == null) {
+        try {
+          _currentLocation = await _locationService.getCurrentLocation();
+          changed = true;
+        } catch (_) {}
+      }
+      if (changed) notifyListeners();
+    } catch (_) {}
   }
 
   /// Start the camera with the specified lens direction.
@@ -170,6 +198,7 @@ class AppState extends ChangeNotifier {
   /// Dispose all resources.
   @override
   void dispose() {
+    _autoSyncTimer?.cancel();
     _cameraService.dispose();
     super.dispose();
   }
