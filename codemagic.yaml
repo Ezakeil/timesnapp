@@ -25,11 +25,19 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.rivontech.timesnap
     scripts:
       - name: Get dependencies
         script: flutter packages pub get
-      - name: Build iOS
-        script: |
-          flutter build ios --release --no-codesign --verbose 2>&1 | tail -100
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
     artifacts:
-      - build/ios/iphoneos/*.app
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
