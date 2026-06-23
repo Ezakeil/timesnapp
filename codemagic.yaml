@@ -29,6 +29,7 @@ workflows:
       - name: Get dependencies
         script: flutter packages pub get
       - name: Build iOS
-        script: flutter build ios --release --no-codesign
+        script: |
+          flutter build ios --release --no-codesign --verbose 2>&1 | tail -100
     artifacts:
       - build/ios/iphoneos/*.app
