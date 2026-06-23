@@ -31,16 +31,9 @@ workflows:
       - name: Install CocoaPods
         script: |
           cd ios
-          pod install
-      - name: Set up code signing
+          pod install --repo-update
+      - name: Build iOS without signing
         script: |
-          xcode-project use-profiles
-      - name: Build IPA
-        script: |
-          flutter build ipa --release \
-            --export-options-plist=/Users/builder/export_options.plist
+          flutter build ios --release --no-codesign
     artifacts:
-      - build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
+      - build/ios/iphoneos/*.app

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anti_fraud_timestamp_camera/main.dart' as app;
+import 'package:timesnap/main.dart' as app;
 
 void main() {
   testWidgets('app starts', (WidgetTester tester) async {
