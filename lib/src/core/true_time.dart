@@ -20,8 +20,9 @@ class TrueTime {
   bool _isVerified = false;
 
   /// Offset between system UTC and verified network time.
-  /// Updated during init() and maintained via monotonic clock.
-  late Duration _offset;
+  /// Defaults to zero (system clock) until init() completes, so nowUtc()
+  /// is always safe to call even before NTP sync finishes.
+  Duration _offset = Duration.zero;
 
   /// NTP server name that was successfully queried (if verified).
   String? _ntpServerUsed;

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
 /// Method-channel bridge to the native hardware-accelerated image processor.
@@ -76,6 +77,43 @@ class NativeImageChannel {
     } on PlatformException {
       return false;
     } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// iOS only: write JPEG/PNG [bytes] directly into the system Photos
+  /// library via PHPhotoLibrary, so it shows up in the Photos app.
+  /// Returns false (not true) if the native channel doesn't implement this
+  /// (e.g. on Android, where the gallery save is filesystem-based instead).
+  static Future<bool> saveImageBytesToPhotoLibrary(Uint8List bytes) async {
+    try {
+      final result = await _channel.invokeMethod<dynamic>(
+          'saveImageToPhotoLibrary', {'bytes': bytes});
+      return result == true;
+    } on PlatformException catch (e) {
+      debugPrint('NativeImageChannel.saveImageBytesToPhotoLibrary error: ${e.code} ${e.message}');
+      return false;
+    } on MissingPluginException {
+      debugPrint('NativeImageChannel.saveImageBytesToPhotoLibrary: native handler not '
+          'found — device is likely running a stale build without this method.');
+      return false;
+    }
+  }
+
+  /// iOS only: add the photo or video file at [path] to the system Photos
+  /// library via PHPhotoLibrary. Set [isVideo] for video files.
+  static Future<bool> saveFileToPhotoLibrary(String path,
+      {required bool isVideo}) async {
+    try {
+      final result = await _channel.invokeMethod<dynamic>(
+          'saveFileToPhotoLibrary', {'path': path, 'isVideo': isVideo});
+      return result == true;
+    } on PlatformException catch (e) {
+      debugPrint('NativeImageChannel.saveFileToPhotoLibrary error: ${e.code} ${e.message}');
+      return false;
+    } on MissingPluginException {
+      debugPrint('NativeImageChannel.saveFileToPhotoLibrary: native handler not '
+          'found — device is likely running a stale build without this method.');
       return false;
     }
   }

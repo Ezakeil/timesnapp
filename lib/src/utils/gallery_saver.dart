@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:timesnap/src/core/native_image_channel.dart';
 
 // ---------------------------------------------------------------------------
 // Gallery Saver
@@ -23,6 +24,21 @@ import 'package:permission_handler/permission_handler.dart';
 //     in-app gallery can find it without any storage permission.
 //   • Returns the final saved path on success, or null on failure.
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Errors
+// ---------------------------------------------------------------------------
+
+/// Thrown by the save* functions when the user has denied (or not granted)
+/// the gallery/photo-library write permission, so callers can distinguish
+/// this from other save failures and surface an explanation to the user.
+class GalleryPermissionDeniedException implements Exception {
+  const GalleryPermissionDeniedException();
+
+  @override
+  String toString() =>
+      'Gallery permission denied: cannot save to the photo library.';
+}
 
 // ---------------------------------------------------------------------------
 // Permission helpers
@@ -159,10 +175,17 @@ Future<String?> saveImageToGallery(
   final permitted = await requestGalleryWritePermission();
   if (!permitted) {
     debugPrint('GallerySaver: permission denied');
-    return null;
+    throw const GalleryPermissionDeniedException();
   }
 
   final filename = _buildFilename(name ?? 'timesnap_image', extension);
+
+  // iOS has no writable DCIM-equivalent directory — the only way to make a
+  // file actually show up in the Photos app is via PHPhotoLibrary.
+  if (Platform.isIOS) {
+    final saved = await NativeImageChannel.saveImageBytesToPhotoLibrary(bytes);
+    if (!saved) debugPrint('GallerySaver: PHPhotoLibrary image save failed');
+  }
 
   // Save to OS gallery.
   final primaryDir = await _primarySaveDirectory();
@@ -195,12 +218,20 @@ Future<String?> saveImageFileToGallery(
   String? name,
 }) async {
   final permitted = await requestGalleryWritePermission();
-  if (!permitted) return null;
+  if (!permitted) {
+    debugPrint('GallerySaver: permission denied');
+    throw const GalleryPermissionDeniedException();
+  }
 
   final source = File(sourcePath);
   if (!await source.exists()) {
     debugPrint('GallerySaver: source file not found: $sourcePath');
     return null;
+  }
+
+  if (Platform.isIOS) {
+    final saved = await NativeImageChannel.saveFileToPhotoLibrary(sourcePath, isVideo: false);
+    if (!saved) debugPrint('GallerySaver: PHPhotoLibrary image save failed');
   }
 
   final ext = p.extension(sourcePath).replaceFirst('.', '');
@@ -234,12 +265,20 @@ Future<String?> saveVideoFileToGallery(
   String? name,
 }) async {
   final permitted = await requestGalleryWritePermission();
-  if (!permitted) return null;
+  if (!permitted) {
+    debugPrint('GallerySaver: permission denied');
+    throw const GalleryPermissionDeniedException();
+  }
 
   final source = File(sourcePath);
   if (!await source.exists()) {
     debugPrint('GallerySaver: source video not found: $sourcePath');
     return null;
+  }
+
+  if (Platform.isIOS) {
+    final saved = await NativeImageChannel.saveFileToPhotoLibrary(sourcePath, isVideo: true);
+    if (!saved) debugPrint('GallerySaver: PHPhotoLibrary video save failed');
   }
 
   final ext = p.extension(sourcePath).replaceFirst('.', '');

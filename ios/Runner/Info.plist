@@ -24,8 +24,24 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3803067380235372~3524160655</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>TimeSnap needs camera access to take timestamped photos and videos.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>TimeSnap uses your location to stamp the capture address on photos and videos.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>TimeSnap uses your location to stamp the capture address on photos and videos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TimeSnap uses your location to stamp the capture address on photos and videos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>TimeSnap needs microphone access to record audio with your videos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>TimeSnap needs photo library access to save your timestamped photos and videos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TimeSnap needs photo library access to save and display your timestamped photos and videos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

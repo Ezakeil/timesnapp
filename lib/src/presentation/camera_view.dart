@@ -161,9 +161,19 @@ class _CameraViewState extends State<CameraView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive) {
+    // `inactive` fires for transient system overlays too (permission alerts,
+    // ad consent dialogs, Control Center, incoming calls) — tearing the
+    // camera down on every one of those races against any startCamera() call
+    // still in flight, throwing "CameraController used after being disposed".
+    // Only release hardware on a real backgrounding (`paused`).
+    if (state == AppLifecycleState.paused) {
       _stopStream();
-      _appState.cameraService.dispose();
+      // Rebuild once the controller is actually torn down so the widget
+      // tree drops its reference instead of trying to render a CameraPreview
+      // against an already-disposed controller on the next frame.
+      _appState.cameraService.dispose().then((_) {
+        if (mounted) setState(() {});
+      });
     } else if (state == AppLifecycleState.resumed) {
       _appState.startCamera(_appState.cameraService.currentLens).then((_) {
         _maxZoom = _appState.cameraService.maxZoom;
@@ -415,18 +425,20 @@ class _CameraViewState extends State<CameraView>
       }
     } catch (e) {
       debugPrint('YUV burn error: $e');
+      if (e is GalleryPermissionDeniedException && mounted) {
+        _toast('Photo library permission denied — enable it in Settings to save photos');
+      }
     }
   }
 
   void _burnJpegInBackground(Uint8List jpegBytes, DateTime t,
       String ts, String ds, String addr, bool online, bool fw) async {
     try {
-      var result = await NativeImageChannel.burnOverlay(
-        jpegBytes: jpegBytes, viewportAspect: _viewportAspect,
-        timeStr: ts, dateStr: ds, address: addr,
-        isOnline: online, fontWhite: fw, contrast: 0.8,
-      );
-      result ??= await _dartUiBurn(jpegBytes, t, ts, ds, addr, online);
+      // The native burnOverlay channel doesn't correct for EXIF rotation on
+      // the raw camera buffer and draws a different overlay style than the
+      // live preview's OverlayPainter — go straight to the Dart renderer,
+      // which reuses OverlayPainter directly and is guaranteed WYSIWYG.
+      final result = await _dartUiBurn(jpegBytes, t, ts, ds, addr, online);
       if (result != null) {
         await saveImageToGallery(result,
             name: 'timesnap_${t.millisecondsSinceEpoch}', extension: 'jpg');
@@ -434,6 +446,9 @@ class _CameraViewState extends State<CameraView>
       }
     } catch (e) {
       debugPrint('JPEG burn error: $e');
+      if (e is GalleryPermissionDeniedException && mounted) {
+        _toast('Photo library permission denied — enable it in Settings to save photos');
+      }
     }
   }
 
@@ -561,7 +576,11 @@ class _CameraViewState extends State<CameraView>
       try { File(outPath).deleteSync(); } catch (_) {}
     } catch (e) {
       debugPrint('Stop recording error: $e');
-      if (mounted) _toast('Recording error');
+      if (mounted) {
+        _toast(e is GalleryPermissionDeniedException
+            ? 'Photo library permission denied — enable it in Settings to save videos'
+            : 'Recording error');
+      }
     }
     _startStream();
   }
@@ -854,7 +873,9 @@ class _AdBanner extends StatefulWidget {
 }
 
 class _AdBannerState extends State<_AdBanner> {
-  static const _testUnitId = 'ca-app-pub-3940256099942544/6300978111';
+  static const _iosUnitId = 'ca-app-pub-3803067380235372/9019608456';
+  static const _androidTestUnitId = 'ca-app-pub-3940256099942544/6300978111'; // TODO: replace with real Android ad unit ID before Play Store release
+  static String get _unitId => Platform.isIOS ? _iosUnitId : _androidTestUnitId;
   BannerAd? _ad;
   bool      _loaded = false;
 
@@ -866,7 +887,7 @@ class _AdBannerState extends State<_AdBanner> {
 
   void _loadAd() {
     final ad = BannerAd(
-      adUnitId: _testUnitId,
+      adUnitId: _unitId,
       size:     AdSize.banner,
       request:  const AdRequest(),
       listener: BannerAdListener(

@@ -43,6 +43,23 @@ class CameraService {
   /// Current zoom level.
   double _currentZoom = 1.0;
 
+  /// True once [dispose] has run and no controller method may be called
+  /// until a new [startCamera]/[startSpecificCamera] call completes.
+  bool _disposed = false;
+
+  /// Serializes startCamera/startSpecificCamera/dispose so they can never
+  /// interleave — e.g. a lifecycle-triggered dispose() racing a startCamera()
+  /// still awaiting controller.initialize(), which throws "CameraController
+  /// used after being disposed" because the disposed instance is still
+  /// in-flight inside the earlier call.
+  Future<void> _opChain = Future<void>.value();
+
+  Future<T> _runExclusive<T>(Future<T> Function() operation) {
+    final result = _opChain.then((_) => operation());
+    _opChain = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
   // ---------------------------------------------------------------------------
   // Initialisation
   // ---------------------------------------------------------------------------
@@ -66,7 +83,10 @@ class CameraService {
   /// Start (or restart) the camera for [lens].
   /// Disposes the previous controller automatically.
   /// Returns true on success.
-  Future<bool> startCamera(CameraLensDirection lens) async {
+  Future<bool> startCamera(CameraLensDirection lens) =>
+      _runExclusive(() => _startCamera(lens));
+
+  Future<bool> _startCamera(CameraLensDirection lens) async {
     try {
       final camera = _cameras.firstWhere(
         (c) => c.lensDirection == lens,
@@ -76,7 +96,8 @@ class CameraService {
       // Safely dispose the old controller.
       await _safeDisposeController();
 
-      _controller = CameraController(
+      _disposed = false;
+      final newController = CameraController(
         camera,
         ResolutionPreset.veryHigh,
         enableAudio: true,
@@ -84,18 +105,21 @@ class CameraService {
             ? ImageFormatGroup.yuv420
             : ImageFormatGroup.bgra8888,
       );
+      _controller = newController;
 
-      await _controller!.initialize();
+      await newController.initialize();
+      if (_disposed || _controller != newController) return false;
       _currentLens = lens;
 
       // Cache zoom bounds for this camera.
-      _minZoom = await _controller!.getMinZoomLevel();
-      _maxZoom = await _controller!.getMaxZoomLevel();
+      _minZoom = await newController.getMinZoomLevel();
+      _maxZoom = await newController.getMaxZoomLevel();
+      if (_disposed || _controller != newController) return false;
       _currentZoom = _minZoom.clamp(1.0, _maxZoom);
 
       // Apply the persisted flash mode (ignore errors on front camera).
       try {
-        await _controller!.setFlashMode(_flashMode);
+        await newController.setFlashMode(_flashMode);
       } catch (_) {
         // Front cameras typically have no flash; swallow silently.
       }
@@ -120,10 +144,14 @@ class CameraService {
       _cameras.where((c) => c.lensDirection == CameraLensDirection.back).toList();
 
   /// Start a specific camera by description (for wide-angle switching).
-  Future<bool> startSpecificCamera(CameraDescription camera) async {
+  Future<bool> startSpecificCamera(CameraDescription camera) =>
+      _runExclusive(() => _startSpecificCamera(camera));
+
+  Future<bool> _startSpecificCamera(CameraDescription camera) async {
     try {
       await _safeDisposeController();
-      _controller = CameraController(
+      _disposed = false;
+      final newController = CameraController(
         camera,
         ResolutionPreset.veryHigh,
         enableAudio: true,
@@ -131,12 +159,15 @@ class CameraService {
             ? ImageFormatGroup.yuv420
             : ImageFormatGroup.bgra8888,
       );
-      await _controller!.initialize();
+      _controller = newController;
+      await newController.initialize();
+      if (_disposed || _controller != newController) return false;
       _currentLens = camera.lensDirection;
-      _minZoom = await _controller!.getMinZoomLevel();
-      _maxZoom = await _controller!.getMaxZoomLevel();
+      _minZoom = await newController.getMinZoomLevel();
+      _maxZoom = await newController.getMaxZoomLevel();
+      if (_disposed || _controller != newController) return false;
       _currentZoom = _minZoom.clamp(1.0, _maxZoom);
-      try { await _controller!.setFlashMode(_flashMode); } catch (_) {}
+      try { await newController.setFlashMode(_flashMode); } catch (_) {}
       return true;
     } catch (e) {
       debugPrint('CameraService.startSpecificCamera error: $e');
@@ -165,11 +196,13 @@ class CameraService {
   /// Which lens is currently active.
   CameraLensDirection get currentLens => _currentLens;
 
-  /// Whether the camera controller is ready.
-  bool get isInitialized => _controller?.value.isInitialized ?? false;
+  /// Whether the camera controller is ready (and not mid/post-disposal).
+  bool get isInitialized =>
+      !_disposed && (_controller?.value.isInitialized ?? false);
 
   /// Whether the camera is actively recording video.
-  bool get isRecording => _controller?.value.isRecordingVideo ?? false;
+  bool get isRecording =>
+      !_disposed && (_controller?.value.isRecordingVideo ?? false);
 
   /// Current flash mode.
   FlashMode get currentFlashMode => _flashMode;
@@ -197,7 +230,8 @@ class CameraService {
   /// Apply a specific flash mode. Silently swallowed on front cameras.
   Future<void> setFlashMode(FlashMode mode) async {
     try {
-      await _controller?.setFlashMode(mode);
+      if (!isInitialized) return;
+      await _controller!.setFlashMode(mode);
       _flashMode = mode;
     } catch (e) {
       debugPrint('CameraService.setFlashMode error: $e');
@@ -237,8 +271,9 @@ class CameraService {
   /// Set zoom to [level], clamped between [minZoom] and [maxZoom].
   Future<void> setZoomLevel(double level) async {
     try {
+      if (!isInitialized) return;
       final clamped = level.clamp(_minZoom, _maxZoom);
-      await _controller?.setZoomLevel(clamped);
+      await _controller!.setZoomLevel(clamped);
       _currentZoom = clamped;
     } catch (e) {
       debugPrint('CameraService.setZoomLevel error: $e');
@@ -391,6 +426,8 @@ class CameraService {
     try {
       if (_controller == null || !isInitialized) return;
       await _controller!.setFocusPoint(point);
+      // Re-check: the controller may have been disposed while awaiting above.
+      if (_controller == null || !isInitialized) return;
       await _controller!.setExposurePoint(point);
     } catch (e) {
       debugPrint('CameraService.setFocusAndExposurePoint error: $e');
@@ -402,7 +439,12 @@ class CameraService {
   // ---------------------------------------------------------------------------
 
   /// Release all camera resources. Call when the widget tree is torn down.
-  Future<void> dispose() async {
-    await _safeDisposeController();
+  Future<void> dispose() {
+    // Set immediately (not queued) so any startCamera/startSpecificCamera
+    // operation already in flight observes it at its next check and bails
+    // out cooperatively instead of touching a controller this call is about
+    // to dispose underneath it.
+    _disposed = true;
+    return _runExclusive(() => _safeDisposeController());
   }
 }
